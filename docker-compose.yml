@@ -1,0 +1,49 @@
+# Docker Compose for VPN Store TMA
+# PostgreSQL 16 + Redis 7 with custom network
+# Run: docker-compose up -d
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: vpn_store_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: vpn_store
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: vpn_store
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - vpn_network
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U vpn_store -d vpn_store" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: vpn_store_redis
+    restart: unless-stopped
+    command: redis-server --requirepass ${REDIS_PASSWORD} --appendonly yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - vpn_network
+    healthcheck:
+      test: [ "CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  vpn_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:

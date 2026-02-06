@@ -1,0 +1,37 @@
+# Render.com deployment configuration
+# https://render.com/docs/blueprint-spec
+
+services:
+  - type: web
+    name: vpn-store-api
+    runtime: python
+    region: frankfurt
+    plan: free
+    buildCommand: |
+      cd backend && pip install -r requirements.txt
+      cd ../frontend && npm install && npm run build
+      cp -r ../frontend/dist ../backend/static
+    startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: vpn-store-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: ROBOKASSA_LOGIN
+        sync: false
+      - key: ROBOKASSA_PASSWORD1
+        sync: false
+      - key: ROBOKASSA_PASSWORD2
+        sync: false
+      - key: ROBOKASSA_TEST_MODE
+        value: "true"
+    healthCheckPath: /health
+
+databases:
+  - name: vpn-store-db
+    plan: free
+    region: frankfurt
